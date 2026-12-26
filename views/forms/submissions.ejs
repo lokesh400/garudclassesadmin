@@ -66,6 +66,7 @@
             <th class="px-6 py-4 text-center w-24">Actions</th>
             <th class="px-6 py-4">Contact</th>
             <th class="px-6 py-4">Email</th>
+            <th class="px-6 py-4">Payment ID</th>
 
             <% const keys = form.fields.map(f => f.label); %>
             <% keys.forEach(key => { %>
@@ -109,6 +110,7 @@
 
                 <td class="px-6 py-4 text-slate-900 font-bold"><%= sub.mobileNumber ? '+91 ' + sub.mobileNumber : 'N/A' %></td>
                 <td class="px-6 py-4 text-slate-900 font-bold lowercase"><%= sub.email || 'N/A' %></td>
+                <td class="px-6 py-4 text-slate-900 font-bold text-xs"><%= sub.paymentId ? sub.paymentId : (form.category === 'paid' ? 'Failed/Pending' : 'N/A') %></td>
 
                 <% keys.forEach(key => { %>
                   <td class="px-6 py-4 text-slate-900 font-bold">
@@ -138,7 +140,7 @@
             <% }) %>
           <% } else { %>
             <tr>
-              <td colspan="<%= 6 + keys.length %>" class="px-6 py-12 text-center text-slate-450 italic">
+              <td colspan="<%= 7 + keys.length %>" class="px-6 py-12 text-center text-slate-450 italic">
                 No submissions found for this form yet.
               </td>
             </tr>

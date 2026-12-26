@@ -190,5 +190,95 @@
       </div>
     </form>
   </div>
+
+  <% if (form.category === 'paid') { %>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+      const formEl = document.querySelector('form');
+      formEl.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        // Check if form is valid
+        if (!formEl.checkValidity()) {
+          formEl.reportValidity();
+          return;
+        }
+
+        const submitBtn = formEl.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Processing Payment...';
+
+        try {
+          // Create Order
+          const res = await fetch('/forms/<%= form._id %>/create-order', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          });
+          const data = await res.json();
+          if (!data.success) {
+            alert(data.message || 'Error creating order');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit';
+            return;
+          }
+
+          const options = {
+            "key": data.key_id,
+            "amount": data.order.amount,
+            "currency": "INR",
+            "name": "Garud Classes",
+            "description": "Form Registration Fee",
+            "image": "/logo.png",
+            "order_id": data.order.id,
+            "handler": function (response) {
+              // Create hidden inputs to submit along with form
+              const rzpp = document.createElement('input');
+              rzpp.type = 'hidden';
+              rzpp.name = 'razorpay_payment_id';
+              rzpp.value = response.razorpay_payment_id;
+              formEl.appendChild(rzpp);
+
+              const rzpo = document.createElement('input');
+              rzpo.type = 'hidden';
+              rzpo.name = 'razorpay_order_id';
+              rzpo.value = response.razorpay_order_id;
+              formEl.appendChild(rzpo);
+
+              const rzps = document.createElement('input');
+              rzps.type = 'hidden';
+              rzps.name = 'razorpay_signature';
+              rzps.value = response.razorpay_signature;
+              formEl.appendChild(rzps);
+
+              formEl.submit();
+            },
+            "prefill": {
+              "name": formEl.querySelector('input[name="NAME"]')?.value || '',
+              "email": formEl.querySelector('input[name="email"]')?.value || '',
+              "contact": formEl.querySelector('input[name="mobileNumber"]')?.value || ''
+            },
+            "theme": {
+              "color": "#673ab7"
+            }
+          };
+
+          const rzp = new Razorpay(options);
+          rzp.on('payment.failed', function (response){
+             alert("Payment Failed. Reason: " + response.error.description);
+             submitBtn.disabled = false;
+             submitBtn.textContent = 'Submit';
+          });
+          rzp.open();
+        } catch (err) {
+          console.error(err);
+          alert('Error processing payment');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit';
+        }
+      });
+    </script>
+  <% } %>
 </body>
 </html>

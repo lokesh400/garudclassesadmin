@@ -7,6 +7,13 @@ const Submission = require('../models/Submission.js')
 const { isLoggedIn, requireRole } = require('../middleware/auth.js')
 const ExcelJS = require('exceljs')
 const { sendFormConfirmation } = require('../utils/mailer')
+const Razorpay = require('razorpay');
+const crypto = require('crypto');
+
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID || 'dummy_key',
+  key_secret: process.env.RAZORPAY_KEY_SECRET || 'dummy_secret',
+});
 
 async function generateRollNumber (batch) {
   const yearPart = batch.year[2].toString() + batch.year[3].toString()
@@ -312,11 +319,54 @@ router.get('/fill/:formId', async (req, res) => {
 });
 
 
+// ✅ Create Razorpay Order
+router.post('/:formId/create-order', async (req, res) => {
+  try {
+    const form = await Form.findById(req.params.formId);
+    if (!form || form.category !== 'paid') {
+      return res.status(400).json({ success: false, message: 'Invalid form for payment' });
+    }
+    const options = {
+      amount: form.price * 100, // amount in paise
+      currency: "INR",
+      receipt: `receipt_form_${form._id}`
+    };
+    const order = await razorpay.orders.create(options);
+    res.json({ success: true, order, key_id: process.env.RAZORPAY_KEY_ID || 'dummy_key' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, message: 'Error creating order' });
+  }
+});
+
 // ✅ Student: submit a form
 router.post('/:formId/submit', async (req, res) => {
   try {
     const form = await Form.findById(req.params.formId)
     if (!form) return res.status(404).send('Form not found')
+
+    let paymentStatus = "N/A";
+    let paymentId = null;
+
+    if (form.category === 'paid') {
+      const { razorpay_payment_id, razorpay_order_id, razorpay_signature } = req.body;
+      if (!razorpay_payment_id || !razorpay_order_id || !razorpay_signature) {
+        return res.status(400).send("Payment details missing");
+      }
+      
+      const body = razorpay_order_id + "|" + razorpay_payment_id;
+      const expectedSignature = crypto
+        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || 'dummy_secret')
+        .update(body.toString())
+        .digest("hex");
+        
+      if (expectedSignature !== razorpay_signature) {
+        return res.status(400).send("Invalid payment signature");
+      }
+      paymentStatus = "successful";
+      paymentId = razorpay_payment_id;
+    }
+    
     const { mobileNumber, email } = req.body
     
     const name = req.body["NAME"] ? req.body["NAME"].trim().toLowerCase() : "";
@@ -340,7 +390,9 @@ router.post('/:formId/submit', async (req, res) => {
       form: form._id,
       mobileNumber,
       email,
-      data: req.body
+      data: req.body,
+      paymentStatus,
+      paymentId
     })
     await submission.save()
     const message = `Dear Student,\n\nYour Application for "${form.title}" has been successfully submitted.\n\nThank you.`

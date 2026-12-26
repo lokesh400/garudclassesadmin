@@ -134,8 +134,12 @@ router.get("/all", async (req, res) => {
 ///////////////////////////
 router.post("/edit/:id", async (req, res) => {
   try {
-    const { name,email,number,fatherName,motherName,address,editAllowed,isActive } = req.body;
-    await User.findByIdAndUpdate(req.params.id, {  name,email,number,fatherName,motherName,address,editAllowed,isActive });
+    const { name, email, number, fatherName, motherName, rollNumber, address, editAllowed, isActive } = req.body;
+    const updateData = { name, email, number, fatherName, motherName, address, editAllowed, isActive };
+    if (typeof rollNumber === "string") {
+      updateData.rollNumber = rollNumber.trim();
+    }
+    await User.findByIdAndUpdate(req.params.id, updateData);
     res.json({ success: true, message: "User updated successfully!" });
   } catch (error) {
     console.error(error);

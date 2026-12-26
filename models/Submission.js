@@ -6,7 +6,9 @@ const submissionSchema = new mongoose.Schema({
   email: { type: String},
   data: { type: Object, required: true },
   admitCardGenerated: { type: Boolean, default: false },
-  attendance: { type: Boolean, default: false } // <-- add attendance field
+  attendance: { type: Boolean, default: false }, // <-- add attendance field
+  paymentStatus: { type: String, enum: ["pending", "successful", "failed", "N/A"], default: "N/A" },
+  paymentId: { type: String }
 }, { timestamps: true });
 
 const Submission = mongoose.models.Submission || mongoose.model("Submission", submissionSchema);

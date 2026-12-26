@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const Brevo = require('@getbrevo/brevo');
 
 const BREVO_API_KEY = (process.env.BREVO_API_KEY || '').trim();
+const BREVO_API_KEY_2 = (process.env.BREVO_API_KEY_2 || '').trim();
 
 /* ---------------- BREVO SETUP (WORKING) ---------------- */
 const brevo = new Brevo.TransactionalEmailsApi();
@@ -26,6 +27,27 @@ transactionalApi.setApiKey(
   Brevo.TransactionalEmailsApiApiKeys.apiKey,
   BREVO_API_KEY
 );
+
+async function sendWithFallback(mail) {
+  try {
+    brevo.setApiKey(Brevo.TransactionalEmailsApiApiKeys.apiKey, BREVO_API_KEY);
+    return await brevo.sendTransacEmail(mail);
+  } catch (error) {
+    console.error("First Brevo key failed:", error.response?.body || error.message);
+    if (BREVO_API_KEY_2) {
+      console.log("Attempting with second Brevo key...");
+      try {
+        brevo.setApiKey(Brevo.TransactionalEmailsApiApiKeys.apiKey, BREVO_API_KEY_2);
+        return await brevo.sendTransacEmail(mail);
+      } catch (err2) {
+        console.error("Second Brevo key also failed:", err2.response?.body || err2.message);
+        throw err2;
+      }
+    } else {
+      throw error;
+    }
+  }
+}
 // Function to unblock email if blacklisted
 async function unblockIfBlacklisted(email) {
   try {
@@ -65,7 +87,7 @@ async function sendOtpEmail(email, otp) {
     'X-Mailin-transactional': 'true'
   };
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 
@@ -91,7 +113,7 @@ async function sendUserCredentials(email, username, password) {
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendStudentCredentials(email, username, password) {
@@ -116,7 +138,7 @@ async function sendStudentCredentials(email, username, password) {
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 
@@ -320,7 +342,7 @@ async function sendStudentResultsEmail(email, studentName, testTitle, examType, 
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendDeleteOtpEmail(email, studentName, otp) {
@@ -354,7 +376,7 @@ async function sendDeleteOtpEmail(email, studentName, otp) {
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendStaffCredentialsEmail(email, name, username, password, loginLink) {
@@ -391,7 +413,7 @@ async function sendStaffCredentialsEmail(email, name, username, password, loginL
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendOfferLetterEmail(email, name, designation, salary, joiningDate, offerLink) {
@@ -431,7 +453,7 @@ async function sendOfferLetterEmail(email, name, designation, salary, joiningDat
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendForceHireOtpEmail(email, candidateName, otp) {
@@ -465,7 +487,7 @@ async function sendForceHireOtpEmail(email, candidateName, otp) {
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendToggleStaffStatusOtpEmail(email, staffName, newStatus, otp) {
@@ -499,7 +521,7 @@ async function sendToggleStaffStatusOtpEmail(email, staffName, newStatus, otp) {
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendDeleteStaffOtpEmail(email, staffName, otp) {
@@ -533,7 +555,7 @@ async function sendDeleteStaffOtpEmail(email, staffName, otp) {
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 async function sendLoginOtpEmail(email, name, otp) {
@@ -567,7 +589,7 @@ async function sendLoginOtpEmail(email, name, otp) {
     </html>
   `;
 
-  return brevo.sendTransacEmail(mail);
+  return sendWithFallback(mail);
 }
 
 const axios = require("axios");
