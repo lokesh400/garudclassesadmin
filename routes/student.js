@@ -134,20 +134,8 @@ router.get("/all", async (req, res) => {
 ///////////////////////////
 router.post("/edit/:id", async (req, res) => {
   try {
-    const { name, username, email, number, fatherName, motherName, rollNumber, address, editAllowed, isActive } = req.body;
-    const updateData = { name, email, number, fatherName, motherName, address, editAllowed, isActive };
-    if (typeof rollNumber === "string") {
-      updateData.rollNumber = rollNumber.trim();
-    }
-    if (typeof username === "string" && username.trim()) {
-      const trimmedUsername = username.trim();
-      const existing = await User.findOne({ username: trimmedUsername, _id: { $ne: req.params.id } });
-      if (existing) {
-        return res.json({ success: false, message: "Username already exists." });
-      }
-      updateData.username = trimmedUsername;
-    }
-    await User.findByIdAndUpdate(req.params.id, updateData);
+    const { name,email,number,fatherName,motherName,address,editAllowed,isActive } = req.body;
+    await User.findByIdAndUpdate(req.params.id, {  name,email,number,fatherName,motherName,address,editAllowed,isActive });
     res.json({ success: true, message: "User updated successfully!" });
   } catch (error) {
     console.error(error);
